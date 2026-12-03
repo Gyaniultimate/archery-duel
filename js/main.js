@@ -1,14 +1,15 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MAX_HP, COMMANDER_MAX_HP, TEAM_COLORS, TEAM_SPAWNS } from './config.js?v=12';
-import { createSceneContext } from './scene.js?v=11';
+import { createSceneContext } from './scene.js?v=13';
 import { createArenaEnvironment } from './environment.js?v=12';
 import { createFallbackBaseScene } from './rig.js?v=12';
-import { VictimAudioSystem } from './audio.js';
+import { VictimAudioSystem } from './audio.js?v=13';
 import { CombatSystem } from './combat.js?v=12';
-import { PlayerController } from './player.js?v=12';
+import { PlayerController } from './player.js?v=13';
 import { AIFighterController, getSquadSpawn } from './fighterAI.js?v=12';
-import { TeamSetupUI } from './teamSetup.js';
+import { TeamSetupUI } from './teamSetup.js?v=13';
+import { TouchControls } from './touchControls.js?v=13';
 import { RigDebugOverlay } from './debugOverlay.js';
 import {
   updatePlayerHUD,
@@ -26,7 +27,7 @@ const ASSET_URLS = {
   soldier:   './assets/soldier/soldier_weapon_ready.glb'
 };
 
-const { scene, camera, renderer } = createSceneContext();
+const { scene, camera, renderer, resizeViewport } = createSceneContext();
 const environment = createArenaEnvironment(scene);
 const audio = new VictimAudioSystem();
 const teamSetup = new TeamSetupUI();
@@ -62,6 +63,7 @@ function syncHUDAndCheckBanner() {
   const all = getAllFighterDescriptors();
   updatePlayerHUD(player.combatState, player.weaponType);
   updateTeamRosterHUD(all);
+  touchControls.refresh();
 
   if (!matchActive || victoryAnnounced) return;
 
@@ -147,6 +149,13 @@ const player = new PlayerController({
     syncHUDAndCheckBanner();
   }
 });
+
+function resizeGame(touchMode = player.usesTouchInput) {
+  const { width, height } = resizeViewport(touchMode);
+  player.handleResize(width, height);
+}
+
+const touchControls = new TouchControls(player, renderer.domElement, resizeGame);
 
 function clearAIFighters() {
   for (const ai of aiFighters) {
@@ -274,6 +283,7 @@ function spawnTeamsAndStart(activateBattle = true) {
   debugOverlay.setEnabled(debugOverlay.enabled, player.rig);
 
   matchActive = activateBattle;
+  touchControls.setPlaying(activateBattle);
   updateControlsHelp(player.weaponType);
   syncHUDAndCheckBanner();
 
@@ -340,6 +350,7 @@ document.getElementById('respawn-btn')?.addEventListener('click', () => {
 
 document.getElementById('open-setup-btn')?.addEventListener('click', () => {
   player.stopAiming();
+  touchControls.setPlaying(false);
   showStartMenu();
 });
 
@@ -374,12 +385,9 @@ document.getElementById('glb-input')?.addEventListener('change', (e) => {
   );
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  player.handleResize();
-});
+const viewportObserver = new ResizeObserver(() => resizeGame());
+viewportObserver.observe(renderer.domElement);
+window.addEventListener('resize', () => resizeGame());
 
 const clock = new THREE.Clock();
 function animate() {

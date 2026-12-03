@@ -1,0 +1,296 @@
+#touch-controls { display: none; }
+
+.touch-mode {
+  --edge-top: max(10px, env(safe-area-inset-top));
+  --edge-right: max(10px, env(safe-area-inset-right));
+  --edge-bottom: max(12px, env(safe-area-inset-bottom));
+  --edge-left: max(10px, env(safe-area-inset-left));
+  --stick-size: clamp(92px, 28vw, 124px);
+  --action-size: clamp(44px, 13vw, 54px);
+  --touch-stack-height: max(calc(var(--stick-size) + var(--action-size) + 8px), calc(var(--action-size) * 2 + 16px));
+}
+
+.game-viewport,
+.touch-mode .touch-stick {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.touch-mode .desktop-label { display: none; }
+.touch-mode .touch-label { display: inline; }
+.touch-mode #touch-controls:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 18;
+  display: block;
+  pointer-events: none;
+}
+
+.touch-move, .touch-actions { position: absolute; bottom: var(--edge-bottom); }
+.touch-move { left: var(--edge-left); }
+.touch-actions {
+  right: var(--edge-right);
+  display: grid;
+  grid-template-areas: "swap aim jump" ". crouch fire";
+  grid-template-columns: repeat(2, var(--action-size)) calc(var(--action-size) + 10px);
+  align-items: end;
+  justify-items: center;
+  gap: 6px;
+}
+
+.touch-stick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--stick-size);
+  height: var(--stick-size);
+  border-radius: 50%;
+  border: 1px solid rgba(178, 222, 245, 0.52);
+  background: radial-gradient(circle, rgba(10, 23, 31, 0.26) 50%, rgba(10, 23, 31, 0.66) 51%);
+  box-shadow: 0 4px 17px #06101573, inset 0 0 14px #51c5ff20;
+  pointer-events: auto;
+}
+
+.touch-stick-guide {
+  width: 72%;
+  height: 72%;
+  border-radius: 50%;
+  border: 1px dashed rgba(194, 232, 250, 0.39);
+}
+
+.touch-stick-thumb {
+  position: absolute;
+  width: 44%;
+  height: 44%;
+  border-radius: 50%;
+  border: 1px solid #a2ddf788;
+  background: radial-gradient(circle at 35% 28%, #5f96ae, #234351 68%, #152c39);
+  box-shadow: 0 4px 13px #02080e96, inset 0 0 0 4px #c2edff18;
+  transform: translate(var(--stick-x, 0px), var(--stick-y, 0px));
+}
+
+.touch-stick-guide, .touch-stick-thumb { pointer-events: none; }
+.touch-stick.is-held { border-color: #83d6ff; }
+
+.touch-action {
+  width: var(--action-size);
+  min-height: var(--action-size);
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 3px;
+  border: 1px solid #cbe9f796;
+  border-radius: 18px;
+  background: linear-gradient(155deg, #263f4ae8, #101c25ed);
+  color: #e8f7ff;
+  font: 700 9px/1 'Segoe UI', sans-serif;
+  letter-spacing: .35px;
+  text-transform: uppercase;
+  box-shadow: 0 3px 11px #03080d80, inset 0 0 0 2px #bdddec13;
+  pointer-events: auto;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.touch-action > span[aria-hidden] { font-size: 20px; line-height: 17px; }
+.touch-action:active { transform: scale(.94); }
+.touch-action:disabled { opacity: .38; }
+.touch-action[aria-pressed="true"] {
+  color: #e9faff;
+  border-color: #a5e4ff;
+  background: linear-gradient(150deg, #297297, #194458);
+  box-shadow: 0 0 14px #4fc3f74d, inset 0 0 0 2px #a1e2ff33;
+}
+
+.touch-run {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  transform: translateX(-50%);
+}
+.touch-run:active { transform: translateX(-50%) scale(.94); }
+.touch-actions [data-touch-action="weapon"] { grid-area: swap; }
+.touch-actions [data-touch-action="aim"] { grid-area: aim; }
+.touch-actions [data-touch-action="jump"] { grid-area: jump; }
+.touch-actions [data-touch-action="crouch"] { grid-area: crouch; }
+.touch-fire {
+  grid-area: fire;
+  width: calc(var(--action-size) + 10px);
+  height: calc(var(--action-size) + 10px);
+  border: 1px solid #ffbd9d;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 28%, #9b503e, #401c19 78%);
+  color: #fff1e7;
+  box-shadow: 0 0 0 3px #ffcfac26, 0 4px 14px #1205059c;
+  font-size: 10px;
+}
+.touch-fire > span[aria-hidden] { font-size: 23px; line-height: 20px; }
+
+.touch-mode #match-scoreboard {
+  top: var(--edge-top);
+  max-width: calc(100vw - var(--edge-left) - var(--edge-right));
+  gap: 6px;
+  padding: 4px 9px;
+  white-space: nowrap;
+  backdrop-filter: none;
+}
+.touch-mode .score-pill { gap: 4px; font-size: 10px; letter-spacing: 0; }
+.touch-mode .team-dot { width: 6px; height: 6px; }
+.touch-mode .result-badge {
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 3px 6px;
+  font-size: 9px;
+  letter-spacing: .3px;
+}
+.touch-mode #ui {
+  top: calc(var(--edge-top) + 32px);
+  right: var(--edge-right);
+  left: auto;
+  width: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  z-index: 19;
+}
+.touch-mode #ui :is(h2, p, .controls, #status, #toggle-debug-btn) { display: none; }
+.touch-mode #ui .panel-btn-row { gap: 4px; margin: 0; }
+.touch-mode #ui .compact-btn {
+  flex: initial;
+  width: auto;
+  min-width: 44px;
+  min-height: 44px;
+  border: 1px solid #9dbfce52;
+  border-radius: 12px;
+  padding: 4px 7px;
+  background: #121c25e8;
+  color: #eaf6fc;
+  font-size: 9px;
+  touch-action: manipulation;
+}
+.touch-mode #ui #respawn-btn { color: #ffab9e; }
+.touch-mode #touch-hud-btn { display: block; }
+.touch-mode #touch-hud-btn[aria-expanded="true"] { border-color: #8edaff; color: #8edaff; }
+
+.touch-mode .combat-hud { backdrop-filter: none; }
+.touch-mode #player-hud {
+  top: calc(var(--edge-top) + 32px);
+  left: var(--edge-left);
+  bottom: auto;
+  width: clamp(125px, 42vw, 174px);
+  padding: 6px;
+  pointer-events: none;
+}
+.touch-mode #player-hud h3 { font-size: 10px; letter-spacing: 0; }
+.touch-mode .hud-header { align-items: flex-start; gap: 5px; margin-bottom: 4px; }
+.touch-mode .hp-text { white-space: nowrap; font-size: 9px; }
+.touch-mode .hp-bar-track { height: 5px; margin-bottom: 1px; }
+.touch-mode .limb-row { padding: 2px 0; font-size: 9.5px; }
+.touch-mode .pip { width: 7px; height: 7px; }
+.touch-mode :is(.life-note, #roster-hud, .limb-row:not(.head-row)) { display: none; }
+.touch-mode.touch-stats-open :is(#roster-hud, #ui #toggle-debug-btn) { display: block; }
+.touch-mode.touch-stats-open .limb-row { display: flex; }
+.touch-mode #roster-hud {
+  top: calc(var(--edge-top) + 83px);
+  right: var(--edge-right);
+  width: min(260px, 52vw);
+  max-height: max(90px, calc(100dvh - 239px));
+  padding: 9px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.touch-mode #rig-debug-panel {
+  top: calc(var(--edge-top) + 83px);
+  right: var(--edge-right);
+  bottom: auto;
+  width: min(280px, 70vw);
+  max-height: calc(100dvh - 110px);
+  overflow: auto;
+}
+
+.touch-mode :is(#event-banner, #dialogue-bubble) {
+  width: max-content;
+  max-width: min(80vw, 350px);
+  padding: 6px 9px;
+  text-align: center;
+  font-size: 10px;
+}
+.touch-mode #event-banner { bottom: calc(var(--edge-bottom) + var(--touch-stack-height) + 8px); }
+.touch-mode #dialogue-bubble { bottom: calc(var(--edge-bottom) + var(--touch-stack-height) + 39px); }
+
+.touch-mode #start-menu {
+  padding: var(--edge-top) var(--edge-right) var(--edge-bottom) var(--edge-left);
+  backdrop-filter: none;
+}
+.touch-mode .start-menu-card {
+  max-width: 100%;
+  max-height: calc(100dvh - var(--edge-top) - var(--edge-bottom));
+  padding: 14px 13px 0;
+  overscroll-behavior: contain;
+}
+.touch-mode .menu-header { margin-bottom: 12px; }
+.touch-mode .menu-header h1 { font-size: clamp(15px, 4.5vw, 21px); letter-spacing: .8px; }
+.touch-mode .menu-header p, .touch-mode .tip-text { font-size: 11px; }
+.touch-mode .setup-top-row,
+.touch-mode .teams-grid { margin-bottom: 10px; gap: 9px; }
+.touch-mode .menu-footer {
+  position: sticky;
+  bottom: 0;
+  margin: 0 -13px;
+  padding: 9px 13px 11px;
+  gap: 9px;
+  background: #101820;
+  box-shadow: 0 -6px 18px #080f18ab;
+}
+.touch-mode .team-board-header { gap: 6px; flex-wrap: wrap; }
+.touch-mode .quick-actions { flex-wrap: wrap; }
+.touch-mode .armory-tokens { gap: 5px; }
+.touch-mode .weapon-token {
+  min-height: 54px;
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  padding: 5px 3px;
+  text-align: center;
+}
+.touch-mode .token-icon { font-size: 17px; }
+.touch-mode .token-name { font-size: 9px; letter-spacing: 0; }
+.touch-mode :is(.weapon-token, .fighter-slot, .mini-btn, .start-btn) {
+  min-height: 44px;
+  touch-action: manipulation;
+}
+.touch-mode .weapon-token:hover { transform: none; }
+.touch-mode .start-btn { flex: 0 0 auto; font-size: 13px; padding: 10px 14px; }
+
+@media (max-width: 680px) {
+  .setup-top-row, .teams-grid { grid-template-columns: 1fr; }
+  .start-menu-card { padding: 14px; }
+  .menu-footer { flex-wrap: wrap; }
+  .touch-mode .menu-footer { justify-content: space-between; }
+  .touch-mode .tip-text { flex: 1 1 110px; }
+}
+
+@media (max-width: 380px) {
+  .touch-mode.touch-stats-open #ui #toggle-debug-btn {
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 0;
+  }
+  .touch-mode.touch-stats-open #roster-hud { top: calc(var(--edge-top) + 131px); }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .touch-mode { --stick-size: clamp(86px, 28dvh, 104px); --action-size: 44px; }
+  .touch-mode .start-menu-card { padding-top: 11px; }
+  .touch-mode :is(#event-banner, #dialogue-bubble) { max-width: min(42vw, 350px); }
+  .touch-mode #event-banner { bottom: calc(var(--edge-bottom) + 8px); }
+  .touch-mode #dialogue-bubble { bottom: calc(var(--edge-bottom) + 42px); }
+}
+
+@media (orientation: landscape) and (min-width: 620px) and (max-height: 500px) {
+  .touch-mode #player-hud, .touch-mode #ui { top: var(--edge-top); }
+  .touch-mode #roster-hud, .touch-mode #rig-debug-panel { top: calc(var(--edge-top) + 51px); }
+}

@@ -3,9 +3,8 @@
  * - Team A: You (Commander) + 4 Subordinates
  * - Team B: Enemy Commander (220 HP) + 4 Scouts (default 'random' unless dragged)
  *
- * Uses custom Pointer-Event drag-and-drop (with a floating ghost badge) so dragging
- * Bow, Sword, or Shotgun works 100% reliably across all browsers and touchpads,
- * alongside click-to-cycle and quick-assign buttons.
+ * Mouse players can drag weapons. Touch and keyboard players can select a weapon
+ * and then a fighter. Fighter slots also cycle when the armory selection is empty.
  */
 export class TeamSetupUI {
   constructor() {
@@ -26,6 +25,8 @@ export class TeamSetupUI {
     ];
 
     this.activeDragWeapon = null;
+    this.selectedWeapon = null;
+    this.armoryTokens = Array.from(document.querySelectorAll('.weapon-token'));
     this.dragGhostEl = null;
     this.hoveredSlotEl = null;
 
@@ -46,6 +47,13 @@ export class TeamSetupUI {
     return list.find(s => s.id === slotId) || null;
   }
 
+  _selectWeapon(weapon) {
+    this.selectedWeapon = weapon;
+    for (const token of this.armoryTokens) {
+      token.setAttribute('aria-pressed', String(token.dataset.weapon === weapon));
+    }
+  }
+
   _bindArmoryTokens() {
     const startPointerDrag = (weapon, startEvent) => {
       startEvent.preventDefault();
@@ -62,7 +70,7 @@ export class TeamSetupUI {
       document.body.classList.add('dragging-weapon');
 
       const onMove = (ev) => {
-        if (!this.dragGhostEl) return;
+        if (ev.pointerId !== startEvent.pointerId || !this.dragGhostEl) return;
         this.dragGhostEl.style.left = `${ev.clientX}px`;
         this.dragGhostEl.style.top  = `${ev.clientY}px`;
 
@@ -77,6 +85,7 @@ export class TeamSetupUI {
       };
 
       const onUp = (ev) => {
+        if (ev.pointerId !== startEvent.pointerId) return;
         window.removeEventListener('pointermove', onMove);
         window.removeEventListener('pointerup', onUp);
         window.removeEventListener('pointercancel', onUp);
@@ -87,7 +96,7 @@ export class TeamSetupUI {
         }
         document.body.classList.remove('dragging-weapon');
 
-        const under = document.elementFromPoint(ev.clientX, ev.clientY);
+        const under = ev.type === 'pointerup' ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
         const slotEl = under ? under.closest('.fighter-slot') : null;
         if (this.hoveredSlotEl) {
           this.hoveredSlotEl.classList.remove('drag-over');
@@ -109,16 +118,13 @@ export class TeamSetupUI {
       window.addEventListener('pointercancel', onUp);
     };
 
-    document.querySelectorAll('.weapon-token').forEach(token => {
-      // Disable native HTML5 drag ghost so Pointer Events drive a crisp, universal drag
-      token.setAttribute('draggable', 'false');
+    this.armoryTokens.forEach(token => {
+      const weapon = token.dataset.weapon;
       token.addEventListener('pointerdown', (e) => {
-        if (e.button !== 0) return;
-        const weapon = token.dataset.weapon;
-        if (weapon === 'bow' || weapon === 'sword' || weapon === 'shotgun') {
-          startPointerDrag(weapon, e);
-        }
+        if (e.pointerType !== 'mouse' || e.button !== 0) return;
+        startPointerDrag(weapon, e);
       });
+      token.addEventListener('click', () => this._selectWeapon(this.selectedWeapon === weapon ? null : weapon));
     });
   }
 
@@ -168,7 +174,8 @@ export class TeamSetupUI {
     container.innerHTML = '';
 
     for (const slot of slots) {
-      const el = document.createElement('div');
+      const el = document.createElement('button');
+      el.type = 'button';
       el.className = 'fighter-slot';
       el.dataset.team = teamKey;
       el.dataset.slotId = slot.id;
@@ -180,16 +187,15 @@ export class TeamSetupUI {
         ${this._renderBadge(slot.weapon)}
       `;
 
-      // Click-to-cycle convenience alongside drag-and-drop
       el.addEventListener('click', () => {
-        if (allowRandom) {
-          const order = ['random', 'bow', 'sword', 'shotgun'];
-          slot.weapon = order[(order.indexOf(slot.weapon) + 1) % order.length];
+        if (this.selectedWeapon) {
+          slot.weapon = this.selectedWeapon;
         } else {
-          const order = ['bow', 'sword', 'shotgun'];
+          const order = allowRandom ? ['random', 'bow', 'sword', 'shotgun'] : ['bow', 'sword', 'shotgun'];
           slot.weapon = order[(order.indexOf(slot.weapon) + 1) % order.length];
         }
         this.render();
+        container.querySelector(`[data-slot-id="${slot.id}"]`)?.focus({ preventScroll: true });
       });
 
       container.appendChild(el);
@@ -197,6 +203,7 @@ export class TeamSetupUI {
   }
 
   render() {
+    this._selectWeapon(null);
     this._renderSlotList('team-a-slots', 'A', this.teamA, false);
     this._renderSlotList('team-b-slots', 'B', this.teamB, true);
   }

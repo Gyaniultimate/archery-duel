@@ -2,9 +2,10 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>3D Team Arena — 5v5 Bow &amp; Sword Battle</title>
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./mobile.css?v=13" />
 </head>
 <body>
 
@@ -27,9 +28,10 @@
     <p id="weapon-mode-desc">Only <strong>Head Chop (4 hits)</strong> kills! Gameplay never pauses — even after victory.</p>
 
     <div class="panel-btn-row">
-      <button class="file-btn compact-btn" id="respawn-btn">RESTART [R]</button>
-      <button class="action-btn compact-btn" id="open-setup-btn">TEAM SETUP</button>
-      <button class="action-btn compact-btn" id="toggle-debug-btn">DEBUG [V]</button>
+      <button class="file-btn compact-btn" id="respawn-btn">RESTART<span class="desktop-label"> [R]</span></button>
+      <button class="action-btn compact-btn" id="open-setup-btn"><span class="desktop-label">TEAM </span>SETUP</button>
+      <button class="action-btn compact-btn" id="toggle-debug-btn">DEBUG<span class="desktop-label"> [V]</span></button>
+      <button class="action-btn compact-btn" id="touch-hud-btn" aria-expanded="false" aria-controls="player-limb-list roster-hud">STATS</button>
     </div>
 
     <div class="controls" id="controls-help">
@@ -88,12 +90,41 @@
   <div id="event-banner">LIMB SEVERED!</div>
   <div id="dialogue-bubble"></div>
 
+  <div id="touch-controls" aria-label="Touch controls" hidden>
+    <div class="touch-move">
+      <div class="touch-stick" aria-label="Movement joystick">
+        <div class="touch-stick-guide"></div>
+        <div class="touch-stick-thumb"></div>
+      </div>
+      <button type="button" class="touch-action touch-run" data-touch-action="run" aria-pressed="false">
+        <span aria-hidden="true">»</span> Run
+      </button>
+    </div>
+    <div class="touch-actions">
+      <button type="button" class="touch-action" data-touch-action="weapon" aria-label="Cycle weapon">
+        <span aria-hidden="true">⇄</span> Swap
+      </button>
+      <button type="button" class="touch-action" data-touch-action="aim" aria-pressed="false">
+        <span aria-hidden="true">⊙</span><span data-action-label>Draw</span>
+      </button>
+      <button type="button" class="touch-action touch-fire" data-touch-action="attack">
+        <span aria-hidden="true">✦</span><span data-action-label>Fire</span>
+      </button>
+      <button type="button" class="touch-action" data-touch-action="crouch" aria-pressed="false">
+        <span aria-hidden="true">↓</span> Crouch
+      </button>
+      <button type="button" class="touch-action" data-touch-action="jump">
+        <span aria-hidden="true">↑</span> Jump
+      </button>
+    </div>
+  </div>
+
   <!-- Start Menu: Character Asset Picker + Drag & Drop Team Loadouts -->
   <div id="start-menu">
     <div class="start-menu-card">
       <div class="menu-header">
         <h1>5v5 ARENA BATTLE SETUP</h1>
-        <p>Drag <strong>Bow &amp; Arrow</strong>, <strong>Longsword</strong>, or <strong>Shotgun</strong> onto each fighter. Any unassigned Team B fighter gets a <strong>random weapon</strong>. Kill all Scouts before the Enemy Commander can die!</p>
+        <p><span class="desktop-label">Drag a weapon onto a fighter to equip it. </span><span class="touch-label">Tap a weapon, then tap a fighter to equip it. </span>Unassigned opponents get a <strong>random weapon</strong>. Kill all Scouts before the Enemy Commander can die!</p>
       </div>
 
       <!-- Character Asset File Selector + Draggable Weapon Armory -->
@@ -108,29 +139,20 @@
         </div>
 
         <div class="armory-box">
-          <div class="section-label">2. Drag Weapon Onto Any Fighter</div>
+          <div class="section-label">2. Choose a Weapon</div>
           <div class="armory-tokens">
-            <div class="weapon-token bow-token" draggable="true" data-weapon="bow">
-              <span class="token-icon">&#127993;</span>
-              <div>
-                <div class="token-name">BOW &amp; ARROW</div>
-                <div class="token-sub">Drag to equip</div>
-              </div>
-            </div>
-            <div class="weapon-token sword-token" draggable="true" data-weapon="sword">
-              <span class="token-icon">&#9876;&#65039;</span>
-              <div>
-                <div class="token-name">LONGSWORD</div>
-                <div class="token-sub">Drag to equip</div>
-              </div>
-            </div>
-            <div class="weapon-token shotgun-token" draggable="true" data-weapon="shotgun">
-              <span class="token-icon">&#128165;</span>
-              <div>
-                <div class="token-name">SHOTGUN</div>
-                <div class="token-sub">Instant hit &bull; Heavy blood</div>
-              </div>
-            </div>
+            <button type="button" class="weapon-token bow-token" data-weapon="bow" aria-pressed="false">
+              <span class="token-icon" aria-hidden="true">&#127993;</span>
+              <span class="token-name">BOW &amp; ARROW</span>
+            </button>
+            <button type="button" class="weapon-token sword-token" data-weapon="sword" aria-pressed="false">
+              <span class="token-icon" aria-hidden="true">&#9876;&#65039;</span>
+              <span class="token-name">LONGSWORD</span>
+            </button>
+            <button type="button" class="weapon-token shotgun-token" data-weapon="shotgun" aria-pressed="false">
+              <span class="token-icon" aria-hidden="true">&#128165;</span>
+              <span class="token-name">SHOTGUN</span>
+            </button>
           </div>
         </div>
       </div>
@@ -163,7 +185,8 @@
       </div>
 
       <div class="menu-footer">
-        <span class="tip-text">Tip: You can also click any fighter slot to cycle its weapon. Only 4 head hits kill!</span>
+        <span class="tip-text desktop-label">Click a fighter slot to cycle its weapon.</span>
+        <span class="tip-text touch-label">Left stick to move. Drag the arena to look.</span>
         <button id="start-battle-btn" class="start-btn">START 5v5 BATTLE</button>
       </div>
     </div>
@@ -178,6 +201,6 @@
   }
   </script>
 
-  <script type="module" src="./js/main.js?v=12"></script>
+  <script type="module" src="./js/main.js?v=13"></script>
 </body>
 </html>

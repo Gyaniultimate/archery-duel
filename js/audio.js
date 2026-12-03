@@ -119,14 +119,21 @@ export class VictimAudioSystem {
 
   ensureContext() {
     if (!this.ctx) {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return false;
+      try {
+        this.ctx = new AudioContext();
+      } catch {
+        return false;
+      }
     }
     if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
+      this.ctx.resume().catch(() => {});
     }
     if (!this._shotgunBuffer && this._shotgunArrayBuf) {
       this._decodeShotgunBuffer();
     }
+    return true;
   }
 
   playBowTwang(isAI = false) {
@@ -134,7 +141,7 @@ export class VictimAudioSystem {
     if (isAI && nowMs - this.lastTwangTime < 110) return;
     this.lastTwangTime = nowMs;
 
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -155,7 +162,7 @@ export class VictimAudioSystem {
   }
 
   playShotgunReload(isAI = false, delaySec = 0) {
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     if (!this._shotgunBuffer || !this._shotgunSegments) return;
     const { reloadStart, reloadDur } = this._shotgunSegments;
     if (reloadDur < 0.05) return;
@@ -183,7 +190,7 @@ export class VictimAudioSystem {
     if (isAI && nowMs - this.lastShotgunTime < 140) return;
     this.lastShotgunTime = nowMs;
 
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
 
     // Primary path: play the real uploaded shotgun.mp3 (instant blast + synced pump-action reload!)
@@ -256,7 +263,7 @@ export class VictimAudioSystem {
     if (isAI && nowMs - this.lastSwingTime < 120) return;
     this.lastSwingTime = nowMs;
 
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     const bufferSize = Math.floor(this.ctx.sampleRate * 0.18);
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
@@ -286,7 +293,7 @@ export class VictimAudioSystem {
   }
 
   playSwordBlock() {
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     const freqs = [980, 1480, 2120];
     for (const f of freqs) {
@@ -308,7 +315,7 @@ export class VictimAudioSystem {
   }
 
   playPlayerImpact(isSevere = false) {
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const gain = this.ctx.createGain();
@@ -331,7 +338,7 @@ export class VictimAudioSystem {
    * Deep male vocal impact grunt.
    */
   playEnemyGrunt(isSevere = false) {
-    this.ensureContext();
+    if (!this.ensureContext()) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const filter = this.ctx.createBiquadFilter();

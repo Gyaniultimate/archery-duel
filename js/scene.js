@@ -10,8 +10,7 @@ export function createSceneContext() {
   const camera = new THREE.PerspectiveCamera(56, window.innerWidth / window.innerHeight, 0.1, 140);
 
   const renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.domElement.className = 'game-viewport';
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -32,5 +31,33 @@ export function createSceneContext() {
 
   addArenaTerrain(scene, horizon);
 
-  return { scene, camera, renderer };
+  let viewportWidth = 0;
+  let viewportHeight = 0;
+  let shadowSize = 2048;
+
+  function resizeViewport(touchMode = false) {
+    const canvas = renderer.domElement;
+    const width = Math.max(1, canvas.clientWidth);
+    const height = Math.max(1, canvas.clientHeight);
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, touchMode ? 1.25 : 2);
+    if (renderer.getPixelRatio() !== pixelRatio) renderer.setPixelRatio(pixelRatio);
+    if (width !== viewportWidth || height !== viewportHeight) {
+      viewportWidth = width;
+      viewportHeight = height;
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      renderer.setSize(width, height, false);
+    }
+    const nextShadowSize = touchMode ? 1024 : 2048;
+    if (nextShadowSize !== shadowSize) {
+      shadowSize = nextShadowSize;
+      dirLight.shadow.mapSize.set(shadowSize, shadowSize);
+      dirLight.shadow.map?.dispose();
+      dirLight.shadow.map = null;
+    }
+    return { width, height };
+  }
+
+  resizeViewport(window.matchMedia('(pointer: coarse)').matches);
+  return { scene, camera, renderer, resizeViewport };
 }

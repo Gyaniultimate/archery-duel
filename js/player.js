@@ -64,6 +64,10 @@ export class PlayerController {
     this.shotgunSys = createShotgunSystem(scene, palette.accent);
 
     this.keys = {};
+    this.usesTouchInput = false;
+    this.touchMove = new THREE.Vector2();
+    this.touchStance = null;
+    this.touchJumpRequested = false;
     this.isAiming = false;
     this.crouchBlend = 0;
     this.bowDrawAmount = 0;
@@ -83,8 +87,10 @@ export class PlayerController {
 
     this.crosshairEl = document.getElementById('crosshair');
     this.aimNDC = new THREE.Vector2(0, 0);
-    this.crosshairX = window.innerWidth * 0.5;
-    this.crosshairY = window.innerHeight * 0.5;
+    this.viewportWidth = window.innerWidth;
+    this.viewportHeight = window.innerHeight;
+    this.crosshairX = this.viewportWidth * 0.5;
+    this.crosshairY = this.viewportHeight * 0.5;
     this.lastMouseX = null;
     this.lastMouseY = null;
 
@@ -118,32 +124,16 @@ export class PlayerController {
     });
 
     window.addEventListener('mousedown', (e) => {
+      if (this.usesTouchInput || e.sourceCapabilities?.firesTouchEvents) return;
       if (e.target.closest('#ui') || e.target.closest('#start-menu') || e.target.closest('#rig-debug-panel')) return;
       if (!this.isMatchActive()) return;
 
-      if (e.button === 2) {
-        this.isAiming = true;
-        if (this.combatState.alive) {
-          this.crosshairEl.classList.add('aiming');
-          if (this.weaponType === 'sword') {
-            this.crosshairEl.classList.add('blocking');
-          }
-          document.body.classList.add('aiming-cursor');
-          this.setCrosshairScreenPos(e.clientX, e.clientY);
-        }
-      } else if (e.button === 0 && this.combatState.alive) {
-        if (this.weaponType === 'sword') {
-          this.triggerSwordSwing();
-        } else if (this.weaponType === 'shotgun') {
-          this.fireShotgun();
-        } else {
-          this.fireArrow();
-        }
-      }
+      if (e.button === 2) this.startAiming(e.clientX, e.clientY);
+      else if (e.button === 0) this.attack();
     });
 
     window.addEventListener('mouseup', (e) => {
-      if (e.button === 2) {
+      if (!this.usesTouchInput && e.button === 2) {
         this.stopAiming();
       }
     });
@@ -156,7 +146,8 @@ export class PlayerController {
     });
     window.addEventListener('contextmenu', (e) => e.preventDefault());
 
-    window.addEventListener('mousemove', (e) => {
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'mouse' || this.usesTouchInput) return;
       if (!this.isMatchActive()) {
         this.lastMouseX = e.clientX;
         this.lastMouseY = e.clientY;
@@ -179,37 +170,90 @@ export class PlayerController {
       this.lastMouseX = e.clientX;
       this.lastMouseY = e.clientY;
 
-      dx = THREE.MathUtils.clamp(dx, -65, 65);
-      dy = THREE.MathUtils.clamp(dy, -65, 65);
-
-      if (!this.combatState.alive) {
-        this.camYaw -= dx * 0.0036;
-        this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0026, 0.05, 0.85);
-        return;
-      }
-
-      this.setCrosshairScreenPos(e.clientX, e.clientY);
-      const yawSens   = this.isAiming ? 0.0022 : 0.0032;
-      const pitchSens = this.isAiming ? 0.0017 : 0.0022;
-      this.camYaw -= dx * yawSens;
-      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * pitchSens, -0.36, 0.58);
+      if (this.combatState.alive) this.setCrosshairScreenPos(e.clientX, e.clientY);
+      this.lookBy(dx, dy);
     });
   }
 
+  lookBy(deltaX, deltaY) {
+    const maxDelta = this.usesTouchInput ? 110 : 65;
+    const dx = THREE.MathUtils.clamp(deltaX, -maxDelta, maxDelta);
+    const dy = THREE.MathUtils.clamp(deltaY, -maxDelta, maxDelta);
+    const sensitivity = this.usesTouchInput ? 1.75 : 1;
+    if (!this.combatState.alive) {
+      this.camYaw -= dx * 0.0036 * sensitivity;
+      this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0026 * sensitivity, 0.05, 0.85);
+      return;
+    }
+    this.camYaw -= dx * (this.isAiming ? 0.0022 : 0.0032) * sensitivity;
+    this.camPitch = THREE.MathUtils.clamp(
+      this.camPitch + dy * (this.isAiming ? 0.0017 : 0.0022) * sensitivity, -0.36, 0.58
+    );
+  }
+
+  setTouchMode(enabled) {
+    if (this.usesTouchInput === enabled) return;
+    this.resetTouchInput();
+    this.stopAiming();
+    this.usesTouchInput = enabled;
+    this.lastMouseX = null;
+    this.lastMouseY = null;
+    this.resetCrosshairToCenter();
+  }
+
+  setTouchMovement(x, y) {
+    this.touchMove.set(x, y);
+  }
+
+  toggleTouchStance(stance) {
+    this.touchStance = this.touchStance === stance ? null : stance;
+  }
+
+  requestJump() {
+    this.touchJumpRequested = true;
+  }
+
+  resetTouchInput() {
+    this.touchMove.set(0, 0);
+    this.touchStance = null;
+    this.touchJumpRequested = false;
+    if (this.usesTouchInput) this.stopAiming();
+  }
+
+  startAiming(x = this.crosshairX, y = this.crosshairY) {
+    if (!this.isMatchActive() || !this.combatState.alive) return;
+    this.isAiming = true;
+    this.crosshairEl.classList.add('aiming');
+    this.crosshairEl.classList.toggle('blocking', this.weaponType === 'sword');
+    if (this.usesTouchInput) {
+      this.resetCrosshairToCenter();
+    } else {
+      document.body.classList.add('aiming-cursor');
+      this.setCrosshairScreenPos(x, y);
+    }
+  }
+
+  attack() {
+    if (!this.isMatchActive() || !this.combatState.alive) return;
+    if (this.weaponType === 'sword') this.triggerSwordSwing();
+    else if (this.weaponType === 'shotgun') this.fireShotgun();
+    else this.fireArrow();
+  }
+
   setCrosshairScreenPos(x, y) {
-    this.crosshairX = THREE.MathUtils.clamp(x, 0, window.innerWidth);
-    this.crosshairY = THREE.MathUtils.clamp(y, 0, window.innerHeight);
+    this.crosshairX = THREE.MathUtils.clamp(x, 0, this.viewportWidth);
+    this.crosshairY = THREE.MathUtils.clamp(y, 0, this.viewportHeight);
     this.crosshairEl.style.left = `${this.crosshairX}px`;
     this.crosshairEl.style.top  = `${this.crosshairY}px`;
     this.aimNDC.set(
-      (this.crosshairX / window.innerWidth) * 2 - 1,
-      -(this.crosshairY / window.innerHeight) * 2 + 1
+      (this.crosshairX / this.viewportWidth) * 2 - 1,
+      -(this.crosshairY / this.viewportHeight) * 2 + 1
     );
   }
 
   resetCrosshairToCenter() {
-    this.crosshairX = window.innerWidth * 0.5;
-    this.crosshairY = window.innerHeight * 0.5;
+    this.crosshairX = this.viewportWidth * 0.5;
+    this.crosshairY = this.viewportHeight * 0.5;
     this.crosshairEl.style.left = '50%';
     this.crosshairEl.style.top  = '50%';
     this.aimNDC.set(0, 0);
@@ -221,8 +265,10 @@ export class PlayerController {
     document.body.classList.remove('aiming-cursor');
   }
 
-  handleResize() {
-    if (this.isAiming) {
+  handleResize(width, height) {
+    this.viewportWidth = width;
+    this.viewportHeight = height;
+    if (this.isAiming && !this.usesTouchInput) {
       this.setCrosshairScreenPos(this.crosshairX, this.crosshairY);
     } else {
       this.resetCrosshairToCenter();
@@ -295,6 +341,7 @@ export class PlayerController {
     this.shotgunCameraKick = 0;
     this.camYaw = 0;
     this.camPitch = 0.08;
+    this.resetTouchInput();
     this.stopAiming();
     this.resetCrosshairToCenter();
 
@@ -525,6 +572,8 @@ export class PlayerController {
     if (!this.rig) return;
 
     const matchActive = this.isMatchActive();
+    const touchJump = this.touchJumpRequested;
+    this.touchJumpRequested = false;
 
     if (!this.combatState.alive) {
       this.combatState.collapse = Math.min(1, this.combatState.collapse + dt * 2.8);
@@ -557,7 +606,7 @@ export class PlayerController {
     updateShotgunFlash(this.shotgunSys, this.weaponType === 'shotgun' ? this.shotgunFlashTimer : 0);
 
     const lostLegCount = (this.combatState.limbs.legL.severed ? 1 : 0) + (this.combatState.limbs.legR.severed ? 1 : 0);
-    const wantsCrouch = matchActive && this.keys.KeyC && this.isGrounded && lostLegCount < 2;
+    const wantsCrouch = matchActive && (this.keys.KeyC || this.touchStance === 'crouch') && this.isGrounded && lostLegCount < 2;
     this.crouchBlend = THREE.MathUtils.damp(this.crouchBlend, wantsCrouch ? 1 : 0, 17, dt);
     const crouchOffset = this.crouchBlend * CROUCH_DROP;
     this.rig.wrapper.position.y = -crouchOffset;
@@ -595,7 +644,7 @@ export class PlayerController {
       dt
     );
 
-    if (matchActive) {
+    if (matchActive && !this.usesTouchInput) {
       const edgeThresholdX = 0.72;
       if (Math.abs(this.aimNDC.x) > edgeThresholdX) {
         const excess = (Math.abs(this.aimNDC.x) - edgeThresholdX) / (1 - edgeThresholdX);
@@ -615,17 +664,23 @@ export class PlayerController {
     const forward = new THREE.Vector3(-Math.sin(this.camYaw), 0, -Math.cos(this.camYaw));
     const right   = new THREE.Vector3(Math.cos(this.camYaw), 0, -Math.sin(this.camYaw));
     const moveDir = new THREE.Vector3();
+    let movementStrength = 1;
 
     if (matchActive) {
       if (this.keys['KeyW'] || this.keys['ArrowUp'])    moveDir.add(forward);
       if (this.keys['KeyS'] || this.keys['ArrowDown'])  moveDir.sub(forward);
       if (this.keys['KeyD'] || this.keys['ArrowRight']) moveDir.add(right);
       if (this.keys['KeyA'] || this.keys['ArrowLeft'])  moveDir.sub(right);
+      if (moveDir.lengthSq() === 0) {
+        moveDir.addScaledVector(right, this.touchMove.x).addScaledVector(forward, -this.touchMove.y);
+        movementStrength = Math.min(1, this.touchMove.length());
+      }
     }
 
     const legSpeedMult = lostLegCount === 0 ? 1.0 : (lostLegCount === 1 ? 0.56 : 0.28);
     const isMoving = moveDir.lengthSq() > 0.01;
-    const isRunning = isMoving && !this.isAiming && !wantsCrouch && Boolean(this.keys['ShiftLeft'] || this.keys['ShiftRight']) && lostLegCount === 0;
+    const wantsRun = this.keys.ShiftLeft || this.keys.ShiftRight || this.touchStance === 'run';
+    const isRunning = isMoving && !this.isAiming && !wantsCrouch && wantsRun && lostLegCount === 0;
 
     if (isMoving) {
       moveDir.normalize();
@@ -633,7 +688,7 @@ export class PlayerController {
         ? 7.2
         : (this.isAiming ? 2.1 : 3.6);
       const stanceSpeed = THREE.MathUtils.lerp(1, CROUCH_SPEED_MULTIPLIER, this.crouchBlend);
-      this.pos.addScaledVector(moveDir, baseSpeed * legSpeedMult * stanceSpeed * dt);
+      this.pos.addScaledVector(moveDir, baseSpeed * legSpeedMult * stanceSpeed * movementStrength * dt);
       if (this.environment) {
         this.environment.resolveCharacterCollision(this.pos, 0.42, 1.75 - crouchOffset);
       }
@@ -644,7 +699,7 @@ export class PlayerController {
       ? this.environment.getFloorHeightAt(this.pos.x, this.pos.z, this.pos.y)
       : 0;
 
-    if (matchActive && this.keys['Space'] && !wantsCrouch && this.isGrounded && lostLegCount < 2) {
+    if (matchActive && (this.keys.Space || touchJump) && !wantsCrouch && this.isGrounded && lostLegCount < 2) {
       this.velY = lostLegCount === 1 ? 3.9 : 5.8;
       this.isGrounded = false;
     }
@@ -737,7 +792,8 @@ export class PlayerController {
     this._updateBowStringAndNockedArrow(aimPoint);
 
     // Subtle sprint FOV widen (56° -> 63°) so sprinting feels genuinely fast!
-    const targetFov = isRunning ? 63 : (this.isAiming ? 50 : 56);
+    const portraitFov = this.usesTouchInput ? THREE.MathUtils.clamp((1 - this.camera.aspect) * 37, 0, 24) : 0;
+    const targetFov = (isRunning ? 63 : (this.isAiming ? 50 : 56)) + portraitFov;
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 8, dt);
       this.camera.updateProjectionMatrix();
