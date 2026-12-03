@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>3D Team Arena — 5v5 Bow &amp; Sword Battle</title>
+  <link rel="stylesheet" href="./styles.css?v=4" />
+</head>
+<body>
+
+  <!-- Top-Center Live Scoreboard & Non-Blocking Victory/Result Banner -->
+  <div id="match-scoreboard">
+    <div class="score-pill team-a-pill">
+      <span class="team-dot team-a-dot"></span>
+      <span>TEAM A: <strong id="team-a-alive">5</strong> / 5</span>
+    </div>
+    <div id="match-result-badge" class="result-badge">5v5 LIVE BATTLE</div>
+    <div class="score-pill team-b-pill">
+      <span>TEAM B: <strong id="team-b-alive">5</strong> / 5</span>
+      <span class="team-dot team-b-dot"></span>
+    </div>
+  </div>
+
+  <!-- Top-Left Gameplay Controls Panel -->
+  <div id="ui">
+    <h2>5v5 Arena Battle</h2>
+    <p id="weapon-mode-desc">Only <strong>Head Chop (4 hits)</strong> kills! Gameplay never pauses — even after victory.</p>
+
+    <div class="panel-btn-row">
+      <button class="file-btn compact-btn" id="respawn-btn">RESTART [R]</button>
+      <button class="action-btn compact-btn" id="open-setup-btn">TEAM SETUP</button>
+      <button class="action-btn compact-btn" id="toggle-debug-btn">DEBUG [V]</button>
+    </div>
+
+    <div class="controls" id="controls-help">
+      <kbd>W A S D</kbd> — Move &amp; Take Cover<br>
+      <kbd>Right-Click (Hold) + Mouse</kbd> — Aim Crosshair &amp; Draw/Block<br>
+      <kbd>Left-Click</kbd> — Shoot / Sword Slash<br>
+      <kbd>Ctrl</kbd> — Cycle Weapon &nbsp;|&nbsp; <kbd>C (Hold)</kbd> — Crouch<br>
+      <kbd>Space</kbd> — Jump &nbsp;|&nbsp; <kbd>R</kbd> — Restart Battle
+    </div>
+
+    <div id="status">Configure teams &amp; drag weapons in the start menu.</div>
+  </div>
+
+  <!-- Bottom-Left Player Integrity HUD -->
+  <div id="player-hud" class="combat-hud">
+    <div class="hud-header">
+      <h3 id="player-hud-title">You (Team A)</h3>
+      <span id="player-hp-text" class="hp-text">100 / 100 HP</span>
+    </div>
+    <div class="hp-bar-track">
+      <div id="player-hp-fill" class="hp-bar-fill player-fill"></div>
+    </div>
+    <div id="player-limb-list"></div>
+    <div class="life-note">ONLY HEAD CHOP (4 HITS) KILLS</div>
+  </div>
+
+  <!-- Top-Right Live Team Roster HUD -->
+  <div id="roster-hud" class="combat-hud">
+    <div class="roster-section">
+      <h3 class="team-a-heading">Team A (You + 4 Allies)</h3>
+      <div id="roster-team-a"></div>
+    </div>
+    <div class="roster-divider"></div>
+    <div class="roster-section">
+      <h3 class="team-b-heading">Team B (5 Enemies)</h3>
+      <div id="roster-team-b"></div>
+    </div>
+  </div>
+
+  <!-- Rig Debug Telemetry Overlay (Toggled with [V] or DEBUG button) -->
+  <div id="rig-debug-panel" class="combat-hud hidden">
+    <h3 class="team-a-heading">55-Bone IK &amp; Rig Debug [V]</h3>
+    <div id="rig-debug-telemetry" class="debug-telemetry-body">Loading rig telemetry...</div>
+    <div class="debug-legend">
+      <span style="color:#00e5ff">&#9679; Weighted</span> &nbsp;
+      <span style="color:#ffab00">&#9679; 0-Weight</span> &nbsp;
+      <span style="color:#ff00ff">&#9675; R-IK</span> &nbsp;
+      <span style="color:#00ffff">&#9675; L-IK</span> &nbsp;
+      <span style="color:#ffea00">&#9650; Poles</span> &nbsp;
+      <span style="color:#69f0ae">&#9632; Grip</span>
+    </div>
+  </div>
+
+  <div id="damage-vignette"></div>
+  <div id="crosshair"></div>
+  <div id="event-banner">LIMB SEVERED!</div>
+  <div id="dialogue-bubble"></div>
+
+  <!-- Start Menu: Character Asset Picker + Drag & Drop Team Loadouts -->
+  <div id="start-menu">
+    <div class="start-menu-card">
+      <div class="menu-header">
+        <h1>5v5 ARENA BATTLE SETUP</h1>
+        <p>Drag <strong>Bow &amp; Arrow</strong>, <strong>Longsword</strong>, or <strong>Shotgun</strong> onto each fighter. Any unassigned Team B fighter gets a <strong>random weapon</strong>. Kill all Scouts before the Enemy Commander can die!</p>
+      </div>
+
+      <!-- Character Asset File Selector + Draggable Weapon Armory -->
+      <div class="setup-top-row">
+        <div class="asset-picker-box">
+          <div class="section-label">1. Character 3D Asset (Optional)</div>
+          <label class="file-btn asset-upload-btn">
+            SELECT .GLB / .GLTF CHARACTER FILE
+            <input type="file" id="glb-input" accept=".glb,.gltf" />
+          </label>
+          <div id="asset-file-status" class="asset-status">Using built-in articulated humanoid rig</div>
+        </div>
+
+        <div class="armory-box">
+          <div class="section-label">2. Drag Weapon Onto Any Fighter</div>
+          <div class="armory-tokens">
+            <div class="weapon-token bow-token" draggable="true" data-weapon="bow">
+              <span class="token-icon">&#127993;</span>
+              <div>
+                <div class="token-name">BOW &amp; ARROW</div>
+                <div class="token-sub">Drag to equip</div>
+              </div>
+            </div>
+            <div class="weapon-token sword-token" draggable="true" data-weapon="sword">
+              <span class="token-icon">&#9876;&#65039;</span>
+              <div>
+                <div class="token-name">LONGSWORD</div>
+                <div class="token-sub">Drag to equip</div>
+              </div>
+            </div>
+            <div class="weapon-token shotgun-token" draggable="true" data-weapon="shotgun">
+              <span class="token-icon">&#128165;</span>
+              <div>
+                <div class="token-name">SHOTGUN</div>
+                <div class="token-sub">Instant hit &bull; Heavy blood</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Team A and Team B Drag-and-Drop Loadout Boards -->
+      <div class="teams-grid">
+        <div class="team-board team-a-board">
+          <div class="team-board-header">
+            <h3 class="team-a-heading">TEAM A — YOUR SQUAD</h3>
+            <div class="quick-actions">
+              <button class="mini-btn" id="team-a-all-bow">All Bow</button>
+              <button class="mini-btn" id="team-a-all-sword">All Sword</button>
+              <button class="mini-btn" id="team-a-all-shotgun">All Shotgun</button>
+            </div>
+          </div>
+          <div id="team-a-slots" class="slot-list"></div>
+        </div>
+
+        <div class="team-board team-b-board">
+          <div class="team-board-header">
+            <h3 class="team-b-heading">TEAM B — OPPONENTS</h3>
+            <div class="quick-actions">
+              <button class="mini-btn" id="team-b-reset-random">All Random</button>
+              <button class="mini-btn" id="team-b-all-bow">All Bow</button>
+              <button class="mini-btn" id="team-b-all-sword">All Sword</button>
+            </div>
+          </div>
+          <div id="team-b-slots" class="slot-list"></div>
+        </div>
+      </div>
+
+      <div class="menu-footer">
+        <span class="tip-text">Tip: You can also click any fighter slot to cycle its weapon. Only 4 head hits kill!</span>
+        <button id="start-battle-btn" class="start-btn">START 5v5 BATTLE</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+
+  <script type="module" src="./js/main.js?v=12"></script>
+</body>
+</html>
