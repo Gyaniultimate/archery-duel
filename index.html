@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>3D Team Arena — 5v5 Bow &amp; Sword Battle</title>
   <link rel="stylesheet" href="./styles.css?v=5" />
-  <link rel="stylesheet" href="./mobile.css?v=13" />
+  <link rel="stylesheet" href="./mobile.css?v=14" />
 </head>
 <body>
 
@@ -100,21 +100,21 @@
         <span aria-hidden="true">»</span> Run
       </button>
     </div>
+    <button type="button" class="touch-action touch-aim" data-touch-action="aim" aria-pressed="false">
+      <span aria-hidden="true">⊙</span><span data-action-label>Draw</span>
+    </button>
     <div class="touch-actions">
-      <button type="button" class="touch-action" data-touch-action="weapon" aria-label="Cycle weapon">
-        <span aria-hidden="true">⇄</span> Swap
-      </button>
-      <button type="button" class="touch-action" data-touch-action="aim" aria-pressed="false">
-        <span aria-hidden="true">⊙</span><span data-action-label>Draw</span>
+      <button type="button" class="touch-action" data-touch-action="jump">
+        <span aria-hidden="true">↑</span> Jump
       </button>
       <button type="button" class="touch-action touch-fire" data-touch-action="attack">
         <span aria-hidden="true">✦</span><span data-action-label>Fire</span>
       </button>
+      <button type="button" class="touch-action" data-touch-action="weapon" aria-label="Cycle weapon">
+        <span aria-hidden="true">⇄</span> Swap
+      </button>
       <button type="button" class="touch-action" data-touch-action="crouch" aria-pressed="false">
         <span aria-hidden="true">↓</span> Crouch
-      </button>
-      <button type="button" class="touch-action" data-touch-action="jump">
-        <span aria-hidden="true">↑</span> Jump
       </button>
     </div>
   </div>
