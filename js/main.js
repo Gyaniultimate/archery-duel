@@ -9,7 +9,7 @@ import { CombatSystem } from './combat.js?v=12';
 import { PlayerController } from './player.js?v=13';
 import { AIFighterController, getSquadSpawn } from './fighterAI.js?v=12';
 import { TeamSetupUI } from './teamSetup.js?v=13';
-import { TouchControls } from './touchControls.js?v=13';
+import { TouchControls } from './touchControls.js?v=15';
 import { RigDebugOverlay } from './debugOverlay.js';
 import {
   updatePlayerHUD,
@@ -141,7 +141,7 @@ const player = new PlayerController({
     .map(ai => ai.getTargetDescriptor()),
   isMatchActive: () => matchActive,
   onRestartRequested: () => {
-    if (matchActive) spawnTeamsAndStart(true);
+    if (matchActive && !touchControls.requiresLandscape) spawnTeamsAndStart(true);
   },
   onToggleDebug: toggleDebugOverlay,
   onWeaponChanged: () => {
@@ -341,7 +341,9 @@ showStartMenu();
 
 // Start Menu & HUD Buttons
 document.getElementById('start-battle-btn')?.addEventListener('click', () => {
+  if (touchControls.requiresLandscape) return;
   spawnTeamsAndStart(true);
+  touchControls.requestLandscape();
 });
 
 document.getElementById('respawn-btn')?.addEventListener('click', () => {
@@ -393,6 +395,7 @@ const clock = new THREE.Clock();
 function animate() {
   requestAnimationFrame(animate);
   const dt = Math.min(clock.getDelta(), 0.05);
+  if (touchControls.requiresLandscape) return;
 
   player.update(dt);
   for (const ai of aiFighters) {

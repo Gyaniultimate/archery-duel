@@ -5,9 +5,18 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>3D Team Arena — 5v5 Bow &amp; Sword Battle</title>
   <link rel="stylesheet" href="./styles.css?v=5" />
-  <link rel="stylesheet" href="./mobile.css?v=14" />
+  <link rel="stylesheet" href="./mobile.css?v=15" />
 </head>
 <body>
+
+  <section id="rotate-to-play" role="dialog" aria-modal="true" aria-labelledby="rotate-title" hidden>
+    <div class="rotate-card">
+      <div class="rotate-icon" aria-hidden="true">↻</div>
+      <h1 id="rotate-title">Rotate your phone</h1>
+      <p>Turn sideways for the four-finger layout. Enable auto-rotate if needed.</p>
+      <button type="button" id="landscape-btn" class="action-btn" hidden>Use landscape</button>
+    </div>
+  </section>
 
   <!-- Top-Center Live Scoreboard & Non-Blocking Victory/Result Banner -->
   <div id="match-scoreboard">
@@ -201,6 +210,6 @@
   }
   </script>
 
-  <script type="module" src="./js/main.js?v=13"></script>
+  <script type="module" src="./js/main.js?v=15"></script>
 </body>
 </html>

@@ -1,5 +1,46 @@
 #touch-controls { display: none; }
 
+body.landscape-required > :not(#rotate-to-play) { visibility: hidden; }
+
+#rotate-to-play:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  padding: max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right))
+    max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: radial-gradient(ellipse at 50% 42%, #182d39, #0e141c 72%);
+}
+
+.rotate-card {
+  width: min(290px, 100%);
+  padding: 24px 20px;
+  border: 1px solid #a1cee54d;
+  border-radius: 16px;
+  background: #111c25;
+  text-align: center;
+  box-shadow: 0 12px 38px #080c13b3;
+}
+
+.rotate-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 35px;
+  margin: 0 auto 16px;
+  border: 2px solid #83d6ff;
+  border-radius: 8px;
+  color: #83d6ff;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.rotate-card h1 { margin-bottom: 8px; font-size: 23px; }
+.rotate-card p { margin-bottom: 0; font-size: 13px; }
+#landscape-btn { min-height: 44px; margin-top: 16px; }
+#landscape-btn[hidden] { display: none; }
+
 .touch-mode {
   --edge-top: max(10px, env(safe-area-inset-top));
   --edge-right: max(10px, env(safe-area-inset-right));

@@ -39,6 +39,11 @@ export class TouchControls {
     this.overlay = document.getElementById('touch-controls');
     this.stick = this.overlay.querySelector('.touch-stick');
     this.stats = document.getElementById('touch-hud-btn');
+    this.portrait = window.matchMedia('(orientation: portrait)');
+    this.rotatePrompt = document.getElementById('rotate-to-play');
+    const landscapeButton = document.getElementById('landscape-btn');
+    landscapeButton.hidden = typeof screen.orientation?.lock !== 'function';
+    landscapeButton.addEventListener('click', () => this.requestLandscape());
     this.buttons = Object.fromEntries(
       Array.from(this.overlay.querySelectorAll('[data-touch-action]'), (button) => [button.dataset.touchAction, button])
     );
@@ -50,7 +55,8 @@ export class TouchControls {
     this.isTouch = null;
     this.onModeChanged = onModeChanged;
 
-    this.releaseMove = trackTouch(this.stick, () => this.isTouch && this.playing && this.player.combatState.alive, {
+    const canPlay = () => this.isTouch && this.playing && !this.requiresLandscape;
+    this.releaseMove = trackTouch(this.stick, () => canPlay() && this.player.combatState.alive, {
       start: (event) => {
         this.stick.classList.add('is-held');
         this.updateStick(event);
@@ -61,7 +67,7 @@ export class TouchControls {
 
     let lastX;
     let lastY;
-    this.releaseLook = trackTouch(canvas, () => this.isTouch && this.playing, {
+    this.releaseLook = trackTouch(canvas, canPlay, {
       start: (event) => {
         lastX = event.clientX;
         lastY = event.clientY;
@@ -96,8 +102,39 @@ export class TouchControls {
     document.addEventListener('visibilitychange', () => {
       if (document.hidden) this.reset();
     });
-    window.matchMedia('(orientation: portrait)').addEventListener('change', () => this.reset());
+    this.portrait.addEventListener('change', () => {
+      this.reset();
+      this.updateVisibility();
+    });
     this.setMode(coarse.matches);
+  }
+
+  get requiresLandscape() {
+    return this.isTouch && this.portrait.matches;
+  }
+
+  updateVisibility() {
+    const blocked = this.requiresLandscape;
+    this.rotatePrompt.hidden = !blocked;
+    document.body.classList.toggle('landscape-required', blocked);
+    this.overlay.hidden = !this.playing || !this.isTouch || blocked;
+  }
+
+  async requestLandscape() {
+    const orientation = screen.orientation;
+    if (!this.isTouch || typeof orientation?.lock !== 'function') return;
+    let enteredFullscreen = false;
+    try {
+      if (!document.fullscreenElement && document.fullscreenEnabled) {
+        await document.documentElement.requestFullscreen();
+        enteredFullscreen = true;
+      }
+      await orientation.lock('landscape');
+    } catch {
+      if (enteredFullscreen && this.requiresLandscape && document.fullscreenElement) {
+        await document.exitFullscreen().catch(() => {});
+      }
+    }
   }
 
   setMode(isTouch) {
@@ -106,7 +143,7 @@ export class TouchControls {
     this.isTouch = isTouch;
     this.player.setTouchMode(isTouch);
     document.body.classList.toggle('touch-mode', isTouch);
-    this.overlay.hidden = !this.playing || !isTouch;
+    this.updateVisibility();
     if (!isTouch) this.setStats(false);
     this.onModeChanged(isTouch);
   }
@@ -115,7 +152,7 @@ export class TouchControls {
     this.reset();
     this.setStats(false);
     this.playing = playing;
-    this.overlay.hidden = !playing || !this.isTouch;
+    this.updateVisibility();
     this.refresh();
   }
 
@@ -146,7 +183,7 @@ export class TouchControls {
   }
 
   activate(action) {
-    if (!this.isTouch || !this.playing || !this.player.combatState.alive) return;
+    if (!this.isTouch || !this.playing || this.requiresLandscape || !this.player.combatState.alive) return;
     const { player } = this;
     if (action === 'aim') {
       if (player.isAiming) player.stopAiming();
