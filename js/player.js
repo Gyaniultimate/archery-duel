@@ -20,6 +20,7 @@ import {
 import { WeaponRigController } from './weaponRigController.js?v=12';
 import { createCombatantState } from './combat.js?v=12';
 import { updatePlayerHUD, showEventBanner } from './hud.js?v=12';
+import { MobileAimAssist } from './mobileAimAssist.js?v=16';
 
 export class PlayerController {
   constructor({
@@ -66,6 +67,7 @@ export class PlayerController {
     this.keys = {};
     this.usesTouchInput = false;
     this.touchMove = new THREE.Vector2();
+    this.mobileAimAssist = new MobileAimAssist();
     this.touchStance = null;
     this.touchJumpRequested = false;
     this.isAiming = false;
@@ -179,7 +181,7 @@ export class PlayerController {
     const maxDelta = this.usesTouchInput ? 110 : 65;
     const dx = THREE.MathUtils.clamp(deltaX, -maxDelta, maxDelta);
     const dy = THREE.MathUtils.clamp(deltaY, -maxDelta, maxDelta);
-    const sensitivity = this.usesTouchInput ? 1.75 : 1;
+    const sensitivity = this.usesTouchInput ? 2.2 : 1;
     if (!this.combatState.alive) {
       this.camYaw -= dx * 0.0036 * sensitivity;
       this.camPitch = THREE.MathUtils.clamp(this.camPitch + dy * 0.0026 * sensitivity, 0.05, 0.85);
@@ -261,7 +263,7 @@ export class PlayerController {
 
   stopAiming() {
     this.isAiming = false;
-    this.crosshairEl.classList.remove('aiming', 'blocking');
+    this.crosshairEl.classList.remove('aiming', 'blocking', 'assisted');
     document.body.classList.remove('aiming-cursor');
   }
 
@@ -357,11 +359,10 @@ export class PlayerController {
     return raycaster.ray.clone();
   }
 
-  getAimWorldPoint() {
+  getAimWorldPoint(opponents = this.getOpponents?.() ?? []) {
     const raycaster = new THREE.Raycaster();
     raycaster.setFromCamera(this.aimNDC, this.camera);
 
-    const opponents = this.getOpponents ? this.getOpponents() : [];
     const enemyHitboxes = opponents.flatMap(op => op.hitboxes || []);
     const envMeshes = this.environment ? this.environment.colliderMeshes : [];
 
@@ -717,7 +718,8 @@ export class PlayerController {
       }
     }
 
-    const aimPoint = this.getAimWorldPoint();
+    const opponents = this.getOpponents?.() ?? [];
+    const aimPoint = this.getAimWorldPoint(opponents);
     const archerEyePos = this.pos.clone().add(new THREE.Vector3(0, 1.48 - crouchOffset, 0));
     const toAim = aimPoint.clone().sub(archerEyePos);
     const aimDirWorld = toAim.lengthSq() > 0.01 ? toAim.normalize() : forward.clone();
@@ -815,6 +817,10 @@ export class PlayerController {
     this.camera.lookAt(
       camTarget.clone().add(new THREE.Vector3(-Math.sin(this.camYaw) * 6, -cameraAimPitch * 4, -Math.cos(this.camYaw) * 6))
     );
+    const useAssist = matchActive && this.usesTouchInput && this.isAiming && hasWep && this.weaponType !== 'sword';
+    const weaponAnchor = this.weaponType === 'shotgun' ? this.shotgunSys.muzzleAnchor : this.bowSys.arrowRestAnchor;
+    const assisted = useAssist && this.mobileAimAssist.apply(this.camera, opponents, this.environment, weaponAnchor);
+    this.crosshairEl.classList.toggle('assisted', assisted);
     this.camera.updateMatrixWorld();
   }
 }

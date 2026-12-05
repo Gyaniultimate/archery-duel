@@ -85,7 +85,7 @@ body.landscape-required > :not(#rotate-to-play) { visibility: hidden; }
     calc(50% - var(--action-stack-height) / 2),
     calc(100% - var(--edge-bottom) - var(--action-stack-height))
   );
-  right: var(--edge-right);
+  right: calc(var(--edge-right) + clamp(12px, 4vw, 44px));
   display: grid;
   grid-template-areas: ". jump" ". fire" "swap crouch";
   grid-template-columns: var(--action-size) var(--fire-size);
@@ -185,6 +185,12 @@ body.landscape-required > :not(#rotate-to-play) { visibility: hidden; }
   font-size: 11px;
 }
 .touch-fire > span[aria-hidden] { font-size: 23px; line-height: 20px; }
+
+.touch-mode #crosshair.assisted:not(.hit)::before,
+.touch-mode #crosshair.assisted:not(.hit)::after {
+  background: #83d6ff;
+  box-shadow: 0 0 6px #4fc3f7;
+}
 
 .touch-mode #match-scoreboard {
   top: var(--edge-top);
